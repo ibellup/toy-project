@@ -22,6 +22,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "내 마음대로 메모장",
   description: "한 줄 메모를 종류별로 모아 잔디와 트리맵으로 돌아보는 메모장",
+  // Opened from the iPhone home screen without the browser bar, so web push can reach it.
+  appleWebApp: { capable: true, title: "메모장", statusBarStyle: "default" },
 };
 
 // Follow the system color scheme by toggling the `.dark` class the theme tokens use.

@@ -12,6 +12,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { toast } from "@/components/ui/toast"
+import { formatAlarm, isPast } from "@/lib/memo/alarm"
 import { dayKey, formatShortDay } from "@/lib/memo/dates"
 import { RETRO_ID } from "@/lib/memo/defaults"
 import { trashedMemos } from "@/lib/memo/store"
@@ -92,6 +93,9 @@ export default function MemoTrash() {
                           </Badge>
                           {formatShortDay(m.day)} 작성 · {formatShortDay(dayKey(new Date(m.trashedAt!)))} 삭제
                         </ItemDescription>
+                        {m.alarmAt && !isPast(m.alarmAt) && (
+                          <ItemDescription>알람 {formatAlarm(m.alarmAt)}은 울리지 않아요. 복원하면 다시 울려요.</ItemDescription>
+                        )}
                       </ItemContent>
                       <ItemActions>
                         <Button variant="outline" size="sm" onClick={() => restore(m)}>

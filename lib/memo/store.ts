@@ -6,7 +6,7 @@ export type MemoAction =
   | { type: "load"; state: MemoState }
   | { type: "mergeLegacy"; legacy: MemoState }
   | { type: "add"; memo: Memo }
-  | { type: "edit"; id: string; text: string; typeId: string }
+  | { type: "edit"; id: string; text: string; typeId: string; alarmAt?: string }
   | { type: "trash"; id: string; at: string }
   | { type: "restore"; id: string }
   | { type: "emptyTrash" }
@@ -27,7 +27,11 @@ export function memoReducer(state: MemoState, action: MemoAction): MemoState {
     case "add":
       return { ...state, memos: [...state.memos, action.memo] }
     case "edit":
-      return update(action.id, (m) => ({ ...m, text: action.text, typeId: action.typeId }))
+      return update(action.id, (m) => {
+        const next: Memo = { ...m, text: action.text, typeId: action.typeId, alarmAt: action.alarmAt }
+        if (!next.alarmAt) delete next.alarmAt
+        return next
+      })
     case "trash":
       return update(action.id, (m) => ({
         ...m,
@@ -41,6 +45,7 @@ export function memoReducer(state: MemoState, action: MemoAction): MemoState {
         time: m.time,
         text: m.text,
         typeId: state.types.some((t) => t.id === m.typeId) ? m.typeId : RETRO_ID,
+        ...(m.alarmAt && { alarmAt: m.alarmAt }),
       }))
     case "emptyTrash":
       return { ...state, memos: state.memos.filter((m) => !m.trashedAt) }

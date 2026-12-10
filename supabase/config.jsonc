@@ -465,6 +465,13 @@
     // },
   },
 
+  // pg_cron calls send-alarms with a shared secret instead of a user token.
+  "functions": {
+    "send-alarms": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
