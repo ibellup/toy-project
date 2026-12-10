@@ -1,26 +1,34 @@
 "use client"
 
-import { use, useEffect, useReducer, useState } from "react"
-import { browser } from "react-dom"
+import { TrashIcon } from "@phosphor-icons/react"
+import Link from "next/link"
+import { useState } from "react"
 
+import { ConfirmDialog, type ConfirmRequest } from "@/components/memo/confirm-dialog"
 import { GrassGraph } from "@/components/memo/grass-graph"
 import { MemoComposer } from "@/components/memo/memo-composer"
+import { MemoEditDialog } from "@/components/memo/memo-edit-dialog"
 import { MemoOverview } from "@/components/memo/memo-overview"
+import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { dayKey, firstOfMonth, formatDay, timeKey } from "@/lib/memo/dates"
 import type { Period } from "@/lib/memo/period"
-import { liveMemos, loadState, memoReducer, saveState } from "@/lib/memo/store"
+import { liveMemos, trashedMemos } from "@/lib/memo/store"
+import type { Memo } from "@/lib/memo/types"
+import { useMemoState } from "@/lib/memo/use-memo-state"
+import { cn } from "@/lib/utils"
 
 export default function MemoHome() {
-  use(browser("메모는 이 브라우저의 localStorage에만 저장됩니다."))
-
-  const [state, dispatch] = useReducer(memoReducer, undefined, loadState)
-  useEffect(() => saveState(state), [state])
+  const [state, dispatch] = useMemoState()
 
   const today = dayKey(new Date())
   const [period, setPeriod] = useState<Period>(() => ({ kind: "day", day: today, from: firstOfMonth(today), to: today }))
   const [filter, setFilter] = useState<string[]>([])
+  const [editing, setEditing] = useState<Memo | null>(null)
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const memos = liveMemos(state.memos)
+  const trashCount = trashedMemos(state.memos).length
 
   function changePeriod(next: Period) {
     setFilter([])
@@ -35,6 +43,18 @@ export default function MemoHome() {
     toast.add({ title: "기록했어요" })
   }
 
+  function askDelete(memo: Memo) {
+    setConfirm({
+      title: "이 메모를 삭제할까요?",
+      description: "휴지통으로 옮겨져요. 휴지통에서 다시 꺼낼 수 있어요.",
+      action: "삭제",
+      onConfirm: () => {
+        dispatch({ type: "trash", id: memo.id, at: new Date().toISOString() })
+        toast.add({ title: "휴지통으로 옮겼어요" })
+      },
+    })
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
       <header className="flex items-start justify-between gap-2">
@@ -44,6 +64,14 @@ export default function MemoHome() {
             {today.slice(0, 4)}년 {formatDay(today)}
           </span>
         </div>
+        <Link href="/trash" aria-label="휴지통" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}>
+          <TrashIcon />
+          {trashCount > 0 && (
+            <Badge aria-hidden="true" className="absolute -top-1 -right-1 h-4.5 min-w-4.5 px-1 tabular-nums">
+              {trashCount}
+            </Badge>
+          )}
+        </Link>
       </header>
       <MemoComposer types={state.types} onSave={save} />
       <GrassGraph
@@ -60,7 +88,20 @@ export default function MemoHome() {
         onPeriodChange={changePeriod}
         filter={filter}
         onFilterChange={setFilter}
+        onEdit={setEditing}
+        onDelete={askDelete}
       />
+      <MemoEditDialog
+        memo={editing}
+        types={state.types}
+        onClose={() => setEditing(null)}
+        onSave={(text, typeId) => {
+          dispatch({ type: "edit", id: editing!.id, text, typeId })
+          setEditing(null)
+          toast.add({ title: "수정했어요" })
+        }}
+      />
+      <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
     </main>
   )
 }
