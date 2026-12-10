@@ -15,9 +15,10 @@ import type { MemoType } from "@/lib/memo/types"
 type Props = {
   types: MemoType[]
   onSave: (text: string, typeId: string) => void
+  onEditTypes: () => void
 }
 
-export function MemoComposer({ types, onSave }: Props) {
+export function MemoComposer({ types, onSave, onEditTypes }: Props) {
   const [text, setText] = useState("")
   const [manual, setManual] = useState<string | null>(null)
 
@@ -68,22 +69,27 @@ export function MemoComposer({ types, onSave }: Props) {
               </span>
             </div>
           </Field>
-          <ToggleGroup
-            aria-label="종류"
-            variant="chip"
-            size="sm"
-            className="w-full flex-wrap"
-            value={chosen ? [chosen] : []}
-            onValueChange={(value) => setManual(value[0] ?? chosen)}
-            disabled={!has}
-          >
-            {types.map((t) => (
-              <ToggleGroupItem key={t.id} value={t.id}>
-                <TypeDot color={t.color} />
-                {t.name}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToggleGroup
+              aria-label="종류"
+              variant="chip"
+              size="sm"
+              className="flex-wrap"
+              value={chosen ? [chosen] : []}
+              onValueChange={(value) => setManual(value[0] ?? chosen)}
+              disabled={!has}
+            >
+              {types.map((t) => (
+                <ToggleGroupItem key={t.id} value={t.id}>
+                  <TypeDot color={t.color} />
+                  {t.name}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <Button type="button" variant="ghost" size="sm" aria-label="종류 편집" onClick={onEditTypes}>
+              편집
+            </Button>
+          </div>
           <Button type="submit" disabled={!chosen}>
             기록하기
           </Button>
