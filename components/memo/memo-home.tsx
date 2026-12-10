@@ -9,6 +9,7 @@ import { GrassGraph } from "@/components/memo/grass-graph"
 import { MemoComposer } from "@/components/memo/memo-composer"
 import { MemoEditDialog } from "@/components/memo/memo-edit-dialog"
 import { MemoOverview } from "@/components/memo/memo-overview"
+import { TypeEditor } from "@/components/memo/type-editor"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
@@ -27,6 +28,7 @@ export default function MemoHome() {
   const [filter, setFilter] = useState<string[]>([])
   const [editing, setEditing] = useState<Memo | null>(null)
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
+  const [editingTypes, setEditingTypes] = useState(false)
   const memos = liveMemos(state.memos)
   const trashCount = trashedMemos(state.memos).length
 
@@ -73,7 +75,7 @@ export default function MemoHome() {
           )}
         </Link>
       </header>
-      <MemoComposer types={state.types} onSave={save} />
+      <MemoComposer types={state.types} onSave={save} onEditTypes={() => setEditingTypes(true)} />
       <GrassGraph
         memos={memos}
         today={today}
@@ -102,6 +104,14 @@ export default function MemoHome() {
         }}
       />
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      <TypeEditor
+        open={editingTypes}
+        onOpenChange={setEditingTypes}
+        types={state.types}
+        memos={memos}
+        dispatch={dispatch}
+        onTypeDeleted={(id) => setFilter((f) => f.filter((x) => x !== id))}
+      />
     </main>
   )
 }

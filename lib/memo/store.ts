@@ -1,5 +1,5 @@
 import { initialState, RETRO_ID } from "@/lib/memo/defaults"
-import type { Memo, MemoState } from "@/lib/memo/types"
+import type { Memo, MemoState, MemoType } from "@/lib/memo/types"
 
 /** Interim browser-only storage; replaced when login and server storage arrive. */
 export const STORAGE_KEY = "memo-app:v1"
@@ -10,6 +10,9 @@ export type MemoAction =
   | { type: "trash"; id: string; at: string }
   | { type: "restore"; id: string }
   | { type: "emptyTrash" }
+  | { type: "addType"; memoType: MemoType }
+  | { type: "updateType"; id: string; patch: Partial<Pick<MemoType, "name" | "color" | "words">> }
+  | { type: "deleteType"; id: string; at: string }
 
 export function memoReducer(state: MemoState, action: MemoAction): MemoState {
   const update = (id: string, change: (m: Memo) => Memo) => ({
@@ -37,6 +40,20 @@ export function memoReducer(state: MemoState, action: MemoAction): MemoState {
       }))
     case "emptyTrash":
       return { ...state, memos: state.memos.filter((m) => !m.trashedAt) }
+    case "addType":
+      return { ...state, types: [...state.types, action.memoType] }
+    case "updateType":
+      return { ...state, types: state.types.map((t) => (t.id === action.id ? { ...t, ...action.patch } : t)) }
+    case "deleteType": {
+      const doomed = state.types.find((t) => t.id === action.id)
+      if (!doomed || doomed.fixed) return state
+      return {
+        types: state.types.filter((t) => t.id !== action.id),
+        memos: state.memos.map((m) =>
+          m.typeId === action.id && !m.trashedAt ? { ...m, trashedAt: action.at, trashedTypeName: doomed.name } : m
+        ),
+      }
+    }
   }
 }
 

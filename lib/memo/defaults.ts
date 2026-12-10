@@ -6,17 +6,17 @@ export const MAX_MEMO_LENGTH = 100
 export const MAX_TYPE_NAME_LENGTH = 12
 
 /** One color per type, in the order new types take them. */
-export const PALETTE: { id: ColorId; token: string; darkText: boolean }[] = [
-  { id: "rose", token: "--chart-1", darkText: true },
-  { id: "orange", token: "--chart-2", darkText: true },
-  { id: "blue", token: "--chart-3", darkText: false },
-  { id: "amber", token: "--chart-4", darkText: true },
-  { id: "violet", token: "--chart-5", darkText: false },
-  { id: "teal", token: "--type-6", darkText: true },
-  { id: "fuchsia", token: "--type-7", darkText: false },
-  { id: "slate", token: "--type-8", darkText: false },
-  { id: "lime", token: "--type-9", darkText: false },
-  { id: "brown", token: "--type-10", darkText: false },
+export const PALETTE: { id: ColorId; label: string; token: string; darkText: boolean }[] = [
+  { id: "rose", label: "장미", token: "--chart-1", darkText: true },
+  { id: "orange", label: "주황", token: "--chart-2", darkText: true },
+  { id: "blue", label: "파랑", token: "--chart-3", darkText: false },
+  { id: "amber", label: "호박", token: "--chart-4", darkText: true },
+  { id: "violet", label: "보라", token: "--chart-5", darkText: false },
+  { id: "teal", label: "청록", token: "--type-6", darkText: true },
+  { id: "fuchsia", label: "자홍", token: "--type-7", darkText: false },
+  { id: "slate", label: "회청", token: "--type-8", darkText: false },
+  { id: "lime", label: "연두", token: "--type-9", darkText: false },
+  { id: "brown", label: "갈색", token: "--type-10", darkText: false },
 ]
 
 export function colorOf(id: ColorId) {
