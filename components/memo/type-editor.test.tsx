@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import MemoHome from "@/components/memo/memo-home"
 import MemoTrash from "@/components/memo/memo-trash"
-import { at, renderWithShell } from "@/components/memo/test-utils"
+import { at, renderWithShell, testRepo } from "@/components/memo/test-utils"
 
 async function writeMemo(text: string) {
   const user = userEvent.setup()
@@ -152,7 +152,7 @@ describe("종류 편집 중 저장", () => {
     renderWithShell(<MemoHome />)
     const sheet = await openEditor()
     await userEvent.setup().clear(within(rowOf(sheet, "운동")).getByLabelText("종류 이름"))
-    expect(localStorage.getItem("memo-app:v1") ?? "").not.toContain('"name":""')
+    expect(testRepo.stored().types.map((t) => t.name)).toContain("운동")
   })
 
   it("종류를 지워 남은 종류를 모두 고른 상태가 되면 전체로 돌아간다", async () => {

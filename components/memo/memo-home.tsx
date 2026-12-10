@@ -4,6 +4,7 @@ import { TrashIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import { useState } from "react"
 
+import { AccountMenu, type Account } from "@/components/memo/account-menu"
 import { ConfirmDialog, type ConfirmRequest } from "@/components/memo/confirm-dialog"
 import { GrassGraph } from "@/components/memo/grass-graph"
 import { MemoComposer } from "@/components/memo/memo-composer"
@@ -21,7 +22,7 @@ import type { Memo } from "@/lib/memo/types"
 import { useMemoState } from "@/lib/memo/use-memo-state"
 import { cn } from "@/lib/utils"
 
-export default function MemoHome() {
+export default function MemoHome({ account }: { account?: Account }) {
   const [state, dispatch] = useMemoState()
 
   const today = dayKey(new Date())
@@ -38,12 +39,13 @@ export default function MemoHome() {
     setPeriod(next)
   }
 
-  function save(text: string, typeId: string) {
+  async function save(text: string, typeId: string) {
     const now = new Date()
     const day = dayKey(now)
-    dispatch({ type: "add", memo: { id: newId(), day, time: timeKey(now), typeId, text } })
     setPeriod((p) => ({ ...p, day }))
-    toast.add({ title: "기록했어요" })
+    const saved = await dispatch({ type: "add", memo: { id: newId(), day, time: timeKey(now), typeId, text } })
+    if (saved) toast.add({ title: "기록했어요" })
+    return saved
   }
 
   function askDelete(memo: Memo) {
@@ -67,6 +69,7 @@ export default function MemoHome() {
             {today.slice(0, 4)}년 {formatDay(today)}
           </span>
         </div>
+        <div className="flex items-center gap-0.5">
         <Link href="/trash" aria-label="휴지통" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative")}>
           <TrashIcon />
           {trashCount > 0 && (
@@ -75,6 +78,8 @@ export default function MemoHome() {
             </Badge>
           )}
         </Link>
+        {account && <AccountMenu account={account} />}
+        </div>
       </header>
       <MemoComposer types={state.types} onSave={save} onEditTypes={() => setEditingTypes(true)} />
       <GrassGraph

@@ -1,8 +1,8 @@
-import { initialState, RETRO_ID } from "@/lib/memo/defaults"
+import { RETRO_ID } from "@/lib/memo/defaults"
 import type { Memo, MemoState, MemoType } from "@/lib/memo/types"
 
-/** Interim browser-only storage; replaced when login and server storage arrive. */
-export const STORAGE_KEY = "memo-app:v1"
+/** Where memos lived in this browser before accounts; read once to move them. */
+export const LEGACY_STORAGE_KEY = "memo-app:v1"
 
 export type MemoAction =
   | { type: "load"; state: MemoState }
@@ -58,26 +58,6 @@ export function memoReducer(state: MemoState, action: MemoAction): MemoState {
       }
     }
   }
-}
-
-export function loadState(): MemoState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return initialState()
-    const parsed = JSON.parse(raw) as Partial<MemoState>
-    if (Array.isArray(parsed.types) && parsed.types.length && Array.isArray(parsed.memos)) {
-      return { types: parsed.types, memos: parsed.memos }
-    }
-  } catch {
-    // Unreadable data falls back to a fresh start.
-  }
-  return initialState()
-}
-
-export function saveState(state: MemoState) {
-  // A blank type name exists only mid-edit; keep the last named state on disk.
-  if (state.types.some((t) => !t.name.trim())) return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }
 
 export const liveMemos = (memos: Memo[]) => memos.filter((m) => !m.trashedAt)
