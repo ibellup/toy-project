@@ -29,6 +29,8 @@ type Props = {
   onPeriodChange: (period: Period) => void
   filter: string[]
   onFilterChange: (filter: string[]) => void
+  onEdit: (memo: Memo) => void
+  onDelete: (memo: Memo) => void
 }
 
 function caption(period: Period, today: string, memos: Memo[]) {
@@ -48,7 +50,7 @@ function caption(period: Period, today: string, memos: Memo[]) {
   }
 }
 
-export function MemoOverview({ memos, types, today, period, onPeriodChange, filter, onFilterChange }: Props) {
+export function MemoOverview({ memos, types, today, period, onPeriodChange, filter, onFilterChange, onEdit, onDelete }: Props) {
   const inRange = memos.filter((m) => inPeriod(m, period, today))
   const countOf = (id: string) => inRange.filter((m) => m.typeId === id).length
   const counts = types
@@ -162,6 +164,8 @@ export function MemoOverview({ memos, types, today, period, onPeriodChange, filt
           types={types}
           title={listTitle}
           showDate={period.kind !== "day"}
+          onEdit={onEdit}
+          onDelete={onDelete}
           empty={
             todayEmpty
               ? { title: "아직 오늘 남긴 메모가 없어요", description: "위에서 한 줄을 적어 보세요" }
