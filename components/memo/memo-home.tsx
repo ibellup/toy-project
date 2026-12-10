@@ -7,6 +7,7 @@ import { useState } from "react"
 import { AccountMenu, type Account } from "@/components/memo/account-menu"
 import { ConfirmDialog, type ConfirmRequest } from "@/components/memo/confirm-dialog"
 import { GrassGraph } from "@/components/memo/grass-graph"
+import { LegacyMoveDialog } from "@/components/memo/legacy-move-dialog"
 import { MemoComposer } from "@/components/memo/memo-composer"
 import { MemoEditDialog } from "@/components/memo/memo-edit-dialog"
 import { MemoOverview } from "@/components/memo/memo-overview"
@@ -17,6 +18,7 @@ import { toast } from "@/components/ui/toast"
 import { dayKey, firstOfMonth, formatDay, timeKey } from "@/lib/memo/dates"
 import type { Period } from "@/lib/memo/period"
 import { newId } from "@/lib/memo/id"
+import { forgetLegacy, readLegacy } from "@/lib/memo/legacy"
 import { liveMemos, trashedMemos } from "@/lib/memo/store"
 import type { Memo } from "@/lib/memo/types"
 import { useMemoState } from "@/lib/memo/use-memo-state"
@@ -31,6 +33,8 @@ export default function MemoHome({ account }: { account?: Account }) {
   const [editing, setEditing] = useState<Memo | null>(null)
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const [editingTypes, setEditingTypes] = useState(false)
+  const [legacy, setLegacy] = useState(readLegacy)
+  const [moving, setMoving] = useState(false)
   const memos = liveMemos(state.memos)
   const trashCount = trashedMemos(state.memos).length
 
@@ -46,6 +50,23 @@ export default function MemoHome({ account }: { account?: Account }) {
     const saved = await dispatch({ type: "add", memo: { id: newId(), day, time: timeKey(now), typeId, text } })
     if (saved) toast.add({ title: "기록했어요" })
     return saved
+  }
+
+  async function moveLegacy() {
+    if (!legacy) return
+    setMoving(true)
+    const moved = await dispatch({ type: "mergeLegacy", legacy })
+    setMoving(false)
+    if (!moved) return
+    forgetLegacy()
+    setLegacy(null)
+    toast.add({ title: `메모 ${legacy.memos.length}개를 계정으로 옮겼어요` })
+  }
+
+  function discardLegacy() {
+    forgetLegacy()
+    setLegacy(null)
+    toast.add({ title: "이 브라우저의 메모를 지웠어요" })
   }
 
   function askDelete(memo: Memo) {
@@ -110,6 +131,7 @@ export default function MemoHome({ account }: { account?: Account }) {
         }}
       />
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
+      <LegacyMoveDialog count={legacy?.memos.length ?? 0} pending={moving} onMove={moveLegacy} onDiscard={discardLegacy} />
       <TypeEditor
         open={editingTypes}
         onOpenChange={setEditingTypes}
