@@ -5,6 +5,7 @@ import type { Memo, MemoState, MemoType } from "@/lib/memo/types"
 export const STORAGE_KEY = "memo-app:v1"
 
 export type MemoAction =
+  | { type: "load"; state: MemoState }
   | { type: "add"; memo: Memo }
   | { type: "edit"; id: string; text: string; typeId: string }
   | { type: "trash"; id: string; at: string }
@@ -20,6 +21,8 @@ export function memoReducer(state: MemoState, action: MemoAction): MemoState {
     memos: state.memos.map((m) => (m.id === id ? change(m) : m)),
   })
   switch (action.type) {
+    case "load":
+      return action.state
     case "add":
       return { ...state, memos: [...state.memos, action.memo] }
     case "edit":
@@ -72,6 +75,8 @@ export function loadState(): MemoState {
 }
 
 export function saveState(state: MemoState) {
+  // A blank type name exists only mid-edit; keep the last named state on disk.
+  if (state.types.some((t) => !t.name.trim())) return
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }
 

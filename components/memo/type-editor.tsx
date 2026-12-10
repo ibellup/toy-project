@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
 import { colorVar, MAX_TYPE_NAME_LENGTH, MAX_TYPES, PALETTE } from "@/lib/memo/defaults"
+import { newId } from "@/lib/memo/id"
 import type { MemoAction } from "@/lib/memo/store"
 import type { Memo, MemoType } from "@/lib/memo/types"
 import { cn } from "@/lib/utils"
@@ -42,7 +43,7 @@ export function TypeEditor({ open, onOpenChange, types, memos, dispatch, onTypeD
     const used = new Set(types.map((t) => t.color))
     const color = PALETTE.find((p) => !used.has(p.id))
     if (!color) return
-    const id = crypto.randomUUID()
+    const id = newId()
     dispatch({ type: "addType", memoType: { id, name: "새 종류", color: color.id, words: [] } })
     setFocusId(id)
   }
