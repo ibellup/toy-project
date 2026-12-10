@@ -146,3 +146,26 @@ describe("종류 편집", () => {
     expect(restored).toHaveLength(1)
   })
 })
+
+describe("종류 편집 중 저장", () => {
+  it("이름을 비운 채로는 저장하지 않아 다시 열어도 이름이 남아 있다", async () => {
+    renderWithShell(<MemoHome />)
+    const sheet = await openEditor()
+    await userEvent.setup().clear(within(rowOf(sheet, "운동")).getByLabelText("종류 이름"))
+    expect(localStorage.getItem("memo-app:v1") ?? "").not.toContain('"name":""')
+  })
+
+  it("종류를 지워 남은 종류를 모두 고른 상태가 되면 전체로 돌아간다", async () => {
+    renderWithShell(<MemoHome />)
+    const user = userEvent.setup()
+    await screen.findByLabelText("지금 남기고 싶은 한 줄")
+    const filter = () => within(screen.getByRole("group", { name: "종류로 보기" }))
+    for (const name of ["오늘의", "기념일", "운동", "공부", "할 일"]) {
+      await user.click(filter().getByRole("button", { name: new RegExp(`^${name}`) }))
+    }
+    const sheet = await openEditor()
+    await user.click(within(rowOf(sheet, "아이디어")).getByRole("button", { name: "종류 삭제" }))
+    await user.click(within(sheet).getByRole("button", { name: "완료" }))
+    expect(filter().getByRole("button", { name: /^전체/ })).toHaveAttribute("aria-pressed", "true")
+  })
+})

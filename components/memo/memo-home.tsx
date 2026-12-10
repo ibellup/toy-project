@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { dayKey, firstOfMonth, formatDay, timeKey } from "@/lib/memo/dates"
 import type { Period } from "@/lib/memo/period"
+import { newId } from "@/lib/memo/id"
 import { liveMemos, trashedMemos } from "@/lib/memo/store"
 import type { Memo } from "@/lib/memo/types"
 import { useMemoState } from "@/lib/memo/use-memo-state"
@@ -40,7 +41,7 @@ export default function MemoHome() {
   function save(text: string, typeId: string) {
     const now = new Date()
     const day = dayKey(now)
-    dispatch({ type: "add", memo: { id: crypto.randomUUID(), day, time: timeKey(now), typeId, text } })
+    dispatch({ type: "add", memo: { id: newId(), day, time: timeKey(now), typeId, text } })
     setPeriod((p) => ({ ...p, day }))
     toast.add({ title: "기록했어요" })
   }
@@ -110,7 +111,12 @@ export default function MemoHome() {
         types={state.types}
         memos={memos}
         dispatch={dispatch}
-        onTypeDeleted={(id) => setFilter((f) => f.filter((x) => x !== id))}
+        onTypeDeleted={(id) =>
+          setFilter((f) => {
+            const next = f.filter((x) => x !== id)
+            return next.length >= state.types.length - 1 ? [] : next
+          })
+        }
       />
     </main>
   )
