@@ -14,6 +14,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 경로, 명령어, 식별자, 라이브러리 이름, 로그 인용은 원문을 유지한다.
 
+# 화면 작업
+
+- 화면을 만들거나 검토하는 작업은 먼저 `DESIGN.md`를 읽는다.
+
 # 브라우저 검증
 
 - 실행 중인 앱의 런타임 검증은 `next-dev-loop` 스킬(`/_next/mcp` + `agent-browser`)로 한다. 브라우저 확인을 요구하는 다른 스킬(`implement`, `build-prototype` 등)도 같은 도구를 쓴다.
