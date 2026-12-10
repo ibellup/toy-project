@@ -1,7 +1,7 @@
 "use client"
 
 import { BellIcon, DotsThreeIcon } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 
 import { TypeDot } from "@/components/memo/type-dot"
 import { Badge } from "@/components/ui/badge"
@@ -30,6 +30,8 @@ type Props = {
 
 export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelete, highlightId }: Props) {
   const [shown, setShown] = useState(PAGE)
+  // One stable callback, so the highlighted memo is scrolled to once rather than on every render.
+  const scrollToHighlight = useCallback((el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" }), [])
   const typeOf = (id: string) => types.find((t) => t.id === id) ?? types.find((t) => t.id === RETRO_ID)!
 
   return (
@@ -56,7 +58,7 @@ export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelet
                   role="listitem"
                   size="sm"
                   data-highlighted={m.id === highlightId || undefined}
-                  ref={m.id === highlightId ? (el) => el?.scrollIntoView?.({ block: "center" }) : undefined}
+                  ref={m.id === highlightId ? scrollToHighlight : undefined}
                   className="flex-nowrap px-0 data-highlighted:animate-[memo-flash_2.4s_ease]"
                 >
                   <ItemContent className="min-w-0">
