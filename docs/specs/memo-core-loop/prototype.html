@@ -1,0 +1,950 @@
+<!--
+  prototype shell: the review chrome every prototype starts from.
+
+  Keep this comment in the prototype you grow from here: it is the contract,
+  and later turns work from that file rather than from this one.
+
+  Contract (extend product screens; keep the review shell):
+  - Product:  .sh-stage contains only end-user product UI. Keep review notes,
+               rationale, instructions, and approval controls in conversation.
+  - Screens:  <section data-screen="slug" data-title="Label"> inside .sh-stage.
+               The selector, arrow keys, and #hash routing build themselves.
+               Use one option per product destination or distinct surface,
+               named by its product role. Keep baselines, variants, comparison
+               labels, steps, indexes, and progress out of names and states.
+               Links may use href="#slug".
+  - States:   "Default" is automatic. A screen declares only representative
+               presets in data-states="Empty,Error". Use natural, screen-specific
+               names. Reserve presets for important multi-step results, forced
+               data or errors, or materially different structure; keep one-click
+               and transient states as interactions. Use data-when="Empty" on
+               preset-only elements. Call prototypeShell.setState("Name") on
+               entry and setState("Default") on exit, including when repeated
+               actions cross a preset condition.
+  - Viewport: "vp (m)" cycles full / 390 / 768. The 390 preset is a
+               fixed-height, internally scrolling phone frame. Start a
+               mobile-first prototype by adding class="sh-vp-390" to <body>
+               (or a bootstrap classList.add before the chrome script runs).
+  - Pinning:  keep in-frame bars (tab bars, CTAs) inside the phone with
+               position: sticky; position: fixed pins to the browser window.
+  - Tokens:   replace the project-tokens block with project tokens copied
+               verbatim. Map differing names to --background, --foreground, and
+               --font afterwards; replace network fonts with a system stack and
+               note that substitution. Without a design system, keep this
+               palette as the finished style. When the project ships dark
+               tokens, copy them under .sh-theme-dark, which the shell sets
+               on both the root element and body, so :root.sh-theme-dark and
+               body.sh-theme-dark work too. A .dark class or a
+               prefers-color-scheme media query copied verbatim would follow
+               the reviewer's system instead of the toggle.
+  - Theme:    the light / dark switch (t) changes the product surface only.
+               It appears only when a .sh-theme-dark rule declares dark tokens,
+               so a prototype without them carries no theme control. Prototypes
+               always load light; the review bar keeps its own dark styling in
+               both themes so it still reads as chrome.
+  - Placeholders: .wf-pic stands in for pictures the prototype has no real
+               files for. Use real text everywhere text belongs.
+
+  - Chrome:   Keep exactly the screen selector, selected-screen state selector,
+               viewport cycle, and theme toggle.
+
+  Self-contained by design: no build, no framework, no network.
+
+  Font note: the project loads IBM Plex Sans / Source Sans 3 from Google Fonts;
+  this file names them first and falls back to a system stack (no network).
+  Icons: the project uses Phosphor; this file inlines equivalent SVG glyphs.
+-->
+<meta charset="utf-8">
+<title>내 마음대로 메모장 · prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ── project tokens: copied verbatim from app/globals.css, except --chart-1..5
+        (approved categorical type colors) and --type-6..10 (extra type colors) ── */
+  :root {
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.527 0.154 150.069);
+    --primary-foreground: oklch(0.982 0.018 155.826);
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.712 0.194 13.428);
+    --chart-2: oklch(0.705 0.213 47.604);
+    --chart-3: oklch(0.623 0.214 259.815);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.606 0.25 292.717);
+    --type-6: oklch(0.704 0.14 182.503);
+    --type-7: oklch(0.667 0.295 322.15);
+    --type-8: oklch(0.554 0.046 257.417);
+    --type-9: oklch(0.648 0.2 131.684);
+    --type-10: oklch(0.473 0.137 46.201);
+    --radius: 0.875rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    /* mapped names */
+    --font: "IBM Plex Sans", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font-heading: "Source Sans 3", var(--font);
+  }
+  .sh-theme-dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.448 0.119 151.328);
+    --primary-foreground: oklch(0.982 0.018 155.826);
+    --secondary: oklch(0.274 0.006 286.033);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+  }
+
+  /* ── review chrome (sh-*): keep; extend product styles elsewhere ── */
+  * { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 0 40px;
+    background: var(--background, #f6f6f6); color: var(--foreground, #3a3a3a);
+    font-family: var(--font, system-ui, sans-serif);
+  }
+  .sh-bar {
+    position: sticky; top: 0; z-index: 999;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: #191a1c; color: #d7d7d7;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sh-bar b, .sh-control-label { color: #8a8f98; font-weight: 500 }
+  .sh-control { display: inline-flex; gap: 5px; align-items: center }
+  .sh-bar button {
+    border: 1px solid #3a3d42; background: none; color: inherit;
+    font: inherit; padding: 2px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .sh-bar select {
+    width: 170px; border: 1px solid #3a3d42; background: #232428; color: inherit;
+    font: inherit; padding: 3px 28px 3px 9px; border-radius: 7px; cursor: pointer;
+    color-scheme: dark;
+  }
+  #sh-screen { width: 190px }
+  .sh-bar button.on { background: #d7d7d7; color: #191a1c; border-color: #d7d7d7 }
+  .sh-theme { display: inline-flex; border: 1px solid #3a3d42; border-radius: 99px; overflow: hidden }
+  .sh-theme button { border: 0; border-radius: 0; padding: 2px 10px }
+  .sh-spacer { flex: 1 }
+  .sh-stage { max-width: 960px; margin: 0 auto; padding: 12px 16px 0 }
+  [hidden] { display: none !important }
+
+  /* viewport presets */
+  .sh-vp-390 .sh-stage {
+    max-width: 390px; background: var(--background, #f6f6f6);
+    border: 10px solid #191a1c; border-radius: 28px;
+    padding: 16px 12px; height: min(844px, calc(100dvh - 52px));
+    overflow-y: auto; margin-top: 12px;
+  }
+  .sh-vp-768 .sh-stage {
+    max-width: 768px; border: 1px solid #c4c4c4; border-radius: 12px;
+    padding: 16px; margin-top: 12px;
+  }
+
+  /* placeholders */
+  .wf-pic  { border-radius: 4px; background:
+             repeating-linear-gradient(45deg, #e9e9e9, #e9e9e9 6px, #f2f2f2 6px, #f2f2f2 12px) }
+  .sh-theme-dark .wf-pic { background: repeating-linear-gradient(45deg,
+             color-mix(in srgb, var(--foreground) 16%, transparent) 0 6px,
+             color-mix(in srgb, var(--foreground) 8%, transparent) 6px 12px) }
+
+  /* ── product styles ── */
+  .sh-stage { position: relative; }
+  .app { display: flex; flex-direction: column; gap: 16px; max-width: 560px; margin: 0 auto; }
+  .app h1, .app h2, .app h3 { font-family: var(--font-heading); margin: 0; }
+  .app h1 { font-size: 20px; font-weight: 700; }
+  .app h2 { font-size: 15px; font-weight: 600; }
+  .app-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .app-header > div { display: flex; flex-direction: column; gap: 2px; }
+  .muted { color: var(--muted-foreground); font-size: 13px; }
+  .card {
+    background: var(--card); color: var(--card-foreground);
+    border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4);
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .input {
+    width: 100%; font: inherit; font-size: 15px; color: var(--foreground);
+    background: transparent; border: 1px solid var(--input);
+    border-radius: var(--radius); padding: 10px 12px; outline: none; color-scheme: light dark;
+  }
+  .input.sm { font-size: 13px; padding: 7px 10px; }
+  .input:focus { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent); }
+  .input[aria-invalid="true"] { border-color: var(--destructive); }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field-row { display: flex; justify-content: space-between; gap: 8px; }
+  .field-error { color: var(--destructive); font-size: 12px; }
+  .toggle-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toggle {
+    font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent; color: var(--foreground);
+  }
+  .toggle[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .toggle:disabled { opacity: .5; cursor: default; }
+  .toggle .n { color: var(--muted-foreground); font-size: 12px; }
+  .toggle[aria-pressed="true"] .n { color: inherit; opacity: .8; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent); flex: none; }
+  .btn {
+    font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border: 1px solid transparent;
+    border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn.sm { font-size: 13px; padding: 6px 10px; font-weight: 500; }
+  .btn.outline { background: transparent; color: var(--foreground); border-color: var(--border); }
+  .btn.ghost { background: transparent; color: var(--foreground); }
+  .btn.destructive { background: var(--destructive); color: oklch(0.985 0 0); }
+  .btn.destructive-outline { background: transparent; color: var(--destructive); border-color: color-mix(in srgb, var(--destructive) 40%, transparent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .icon-btn { position: relative; width: 40px; height: 40px; padding: 0; border-radius: var(--radius); }
+  .icon-btn svg, .btn svg { width: 18px; height: 18px; }
+  .count-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+                 background: var(--foreground); color: var(--background); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+  .seg { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--muted); border-radius: var(--radius); padding: 3px; gap: 3px; }
+  .seg button { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--muted-foreground); padding: 6px 0; border-radius: calc(var(--radius) * .8); cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px oklch(0 0 0 / 10%); font-weight: 600; }
+  .range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .range label { font-size: 12px; color: var(--muted-foreground); }
+
+  /* grass */
+  .grass-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .grass-months { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; font-size: 11px; color: var(--muted-foreground); height: 14px; }
+  .grass-months span { white-space: nowrap; overflow: visible; }
+  .grass { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); grid-auto-columns: 1fr; gap: 4px; }
+  .cell { aspect-ratio: 1; border-radius: 4px; border: 0; padding: 0; cursor: pointer; background: var(--muted); }
+  .cell[data-l="1"] { background: color-mix(in srgb, var(--primary) 30%, var(--muted)); }
+  .cell[data-l="2"] { background: color-mix(in srgb, var(--primary) 55%, var(--muted)); }
+  .cell[data-l="3"] { background: color-mix(in srgb, var(--primary) 80%, var(--muted)); }
+  .cell[data-l="4"] { background: var(--primary); }
+  .cell.future { visibility: hidden; }
+  .cell.sel { outline: 2px solid var(--foreground); outline-offset: 1px; }
+  .legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: var(--muted-foreground); }
+  .legend .cell { width: 11px; cursor: default; }
+
+  /* treemap */
+  .treemap { position: relative; height: 220px; border-radius: var(--radius); overflow: hidden; background: var(--muted); }
+  .tile { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+          border: 2px solid var(--card); border-radius: calc(var(--radius) * .6); overflow: hidden; padding: 2px; cursor: pointer;
+          transition: opacity .2s ease; }
+  .tile b { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  .tile span { font-size: 12px; opacity: .85; }
+  .tile.dim { opacity: .3; }
+  .dark-text { color: oklch(0.145 0 0); }
+  .light-text { color: oklch(0.985 0 0); }
+  .tile.tiny b, .tile.tiny span { display: none; }
+  .tile.small span { display: none; }
+  .sub { font-size: 12px; color: var(--muted-foreground); font-weight: 500; }
+
+  /* memo list */
+  .items { display: flex; flex-direction: column; }
+  .item { position: relative; display: flex; gap: 8px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+  .item:first-child { border-top: 0; }
+  .item-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .item-text { font-size: 14px; overflow-wrap: anywhere; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted-foreground); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--secondary); color: var(--secondary-foreground); }
+  .item .more { width: 32px; height: 32px; flex: none; }
+  .menu { position: absolute; right: 0; top: 40px; z-index: 5; min-width: 120px; background: var(--popover); color: var(--popover-foreground);
+          border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; box-shadow: 0 8px 24px oklch(0 0 0 / 14%); display: flex; flex-direction: column; }
+  .menu button { font: inherit; font-size: 14px; text-align: left; border: 0; background: transparent; color: inherit; padding: 8px 10px; border-radius: calc(var(--radius) * .6); cursor: pointer; }
+  .menu button:hover { background: var(--accent); }
+  .menu button.danger { color: var(--destructive); }
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 8px; text-align: center; }
+  .empty b { font-size: 14px; }
+  .more-row { display: flex; justify-content: center; padding-top: 4px; }
+
+  /* overlays: sheet, dialog, alert dialog */
+  .overlay { left: 0; right: 0; z-index: 50; background: oklch(0 0 0 / 45%); display: flex; }
+  .overlay.bottom { align-items: flex-end; }
+  .overlay.center { align-items: center; justify-content: center; padding: 16px; }
+  .sheet { width: 100%; max-height: 88%; overflow-y: auto; background: var(--popover); color: var(--popover-foreground);
+           border-radius: calc(var(--radius) * 1.4) calc(var(--radius) * 1.4) 0 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .dialog { width: 100%; max-width: 360px; background: var(--popover); color: var(--popover-foreground);
+            border-radius: calc(var(--radius) * 1.4); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .dialog h3, .sheet h3 { font-size: 16px; font-weight: 600; }
+  .dialog p { margin: 0; font-size: 14px; color: var(--muted-foreground); }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .type-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .type-row:first-of-type { border-top: 0; padding-top: 0; }
+  .type-line { display: flex; align-items: center; gap: 8px; }
+  .swatch-btn { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 2px solid var(--card); outline: 1px solid var(--border); cursor: pointer; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--card); outline: 1px solid var(--border); cursor: pointer; padding: 0; }
+  .swatches button[aria-pressed="true"] { outline: 2px solid var(--foreground); }
+  .swatches button:disabled { opacity: .25; cursor: default; }
+  .note { font-size: 12px; color: var(--muted-foreground); }
+
+  /* toast */
+  .toast { position: sticky; bottom: 8px; align-self: center; background: var(--foreground); color: var(--background); z-index: 60;
+           font-size: 13px; padding: 8px 14px; border-radius: 999px; opacity: 0; transform: translateY(6px); transition: all .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+</style>
+
+<header class="sh-bar">
+  <b>proto</b>
+  <label class="sh-control"><span class="sh-control-label">screen</span><select id="sh-screen"></select></label>
+  <span class="sh-spacer"></span>
+  <label class="sh-control"><span class="sh-control-label">state</span><select id="sh-state"></select></label>
+  <button id="sh-vp">vp: full (m)</button>
+  <div class="sh-theme" id="sh-theme" role="group" aria-label="theme (t)" hidden>
+    <button data-theme="light">light</button><button data-theme="dark">dark</button>
+  </div>
+</header>
+
+<main class="sh-stage">
+  <!-- ═════════ 홈 ═════════ -->
+  <section data-screen="home" data-title="홈" data-states="Empty">
+    <div class="app">
+      <div class="app-header">
+        <div>
+          <h1>내 마음대로 메모장</h1>
+          <span class="muted" id="today-label"></span>
+        </div>
+        <button class="btn ghost icon-btn" id="open-trash" data-component="Button" aria-label="휴지통">
+          <svg viewBox="0 0 256 256" fill="currentColor"><path d="M216 48h-40v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H40a8 8 0 0 0 0 16h8v144a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16V64h8a8 8 0 0 0 0-16ZM96 40a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm96 168H64V64h128Zm-80-104v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0Zm48 0v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0Z"/></svg>
+          <span class="count-badge" id="trash-count" hidden></span>
+        </button>
+      </div>
+
+      <!-- write -->
+      <div class="card" data-component="Card">
+        <div class="field" data-component="Field">
+          <label for="line" class="muted" data-component="FieldLabel">지금 남기고 싶은 한 줄</label>
+          <input id="line" class="input" data-component="Input" maxlength="100" autocomplete="off"
+                 placeholder="예: 퇴근길에 한강 따라 5km 걸었다">
+          <div class="field-row">
+            <span class="muted" id="guess-hint" data-component="FieldDescription">적으면 종류를 골라 둘게요</span>
+            <span class="muted" id="count">0/100</span>
+          </div>
+        </div>
+        <div class="toggle-group" id="types" data-component="ToggleGroup" role="group" aria-label="종류"></div>
+        <button class="btn" id="save" data-component="Button" disabled>기록하기</button>
+      </div>
+
+      <!-- grass -->
+      <div class="card" data-component="Card">
+        <div class="card-head">
+          <h2>잔디</h2>
+          <span class="muted" id="grass-summary"></span>
+        </div>
+        <div class="grass-wrap" data-component="new:GrassGraph">
+          <div class="grass-months" id="months"></div>
+          <div class="grass" id="grass"></div>
+          <div class="legend">적음
+            <span class="cell" data-l="0"></span><span class="cell" data-l="1"></span><span class="cell" data-l="2"></span><span class="cell" data-l="3"></span><span class="cell" data-l="4"></span>
+            많음</div>
+        </div>
+      </div>
+
+      <!-- what was left -->
+      <div class="card" data-component="Card">
+        <div class="card-head">
+          <h2>무엇을 남겼나</h2>
+          <span class="muted" id="tm-caption"></span>
+        </div>
+        <div class="seg" id="period" data-component="ToggleGroup" role="group" aria-label="기간">
+          <button data-p="day" aria-pressed="true">하루</button>
+          <button data-p="month" aria-pressed="false">이번 달</button>
+          <button data-p="year" aria-pressed="false">올해</button>
+          <button data-p="all" aria-pressed="false">전체</button>
+          <button data-p="range" aria-pressed="false">기간</button>
+        </div>
+        <div class="range" id="range" hidden>
+          <div class="field" data-component="Field"><label for="from" data-component="FieldLabel">시작일</label><input type="date" id="from" class="input sm" data-component="Input"></div>
+          <div class="field" data-component="Field"><label for="to" data-component="FieldLabel">종료일</label><input type="date" id="to" class="input sm" data-component="Input"></div>
+        </div>
+        <div class="treemap" id="treemap" data-component="new:Treemap"></div>
+        <div class="toggle-group" id="filters" data-component="ToggleGroup" role="group" aria-label="종류로 보기"></div>
+        <div class="card-head"><h2 id="list-title">메모</h2><span class="muted" id="list-count"></span></div>
+        <div class="items" id="items" data-component="ItemGroup"></div>
+      </div>
+
+      <div class="toast" id="toast" role="status" data-component="Toast"></div>
+    </div>
+
+    <!-- type editor (sheet) -->
+    <div class="overlay bottom" id="type-sheet" hidden data-component="Sheet">
+      <div class="sheet" role="dialog" aria-labelledby="type-sheet-title">
+        <div class="card-head"><h3 id="type-sheet-title" data-component="SheetTitle">종류 편집</h3><span class="note" id="type-total"></span></div>
+        <div id="type-rows"></div>
+        <button class="btn outline sm" id="add-type" data-component="Button">+ 종류 추가</button>
+        <span class="note" id="add-note" hidden>색이 모두 쓰여서 더 추가할 수 없어요 (최대 10개)</span>
+        <div class="actions"><button class="btn" id="type-done" data-component="Button">완료</button></div>
+      </div>
+    </div>
+
+    <!-- memo edit (dialog) -->
+    <div class="overlay center" id="memo-dialog" hidden data-component="Dialog">
+      <div class="dialog" role="dialog" aria-labelledby="memo-dialog-title">
+        <h3 id="memo-dialog-title" data-component="DialogTitle">메모 수정</h3>
+        <div class="field" data-component="Field">
+          <input id="memo-text" class="input" maxlength="100" data-component="Input">
+          <span class="note" id="memo-when"></span>
+        </div>
+        <div class="toggle-group" id="memo-types" data-component="ToggleGroup" role="group" aria-label="종류"></div>
+        <div class="actions">
+          <button class="btn outline sm" id="memo-cancel" data-component="Button">취소</button>
+          <button class="btn sm" id="memo-save" data-component="Button">저장</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ 휴지통 ═════════ -->
+  <section data-screen="trash" data-title="휴지통" data-states="Empty">
+    <div class="app">
+      <div class="app-header" style="align-items:center">
+        <button class="btn ghost icon-btn" id="back-home" data-component="Button" aria-label="뒤로">
+          <svg viewBox="0 0 256 256" fill="currentColor"><path d="M165.66 202.34a8 8 0 0 1-11.32 11.32l-80-80a8 8 0 0 1 0-11.32l80-80a8 8 0 0 1 11.32 11.32L91.31 128Z"/></svg>
+        </button>
+        <div style="flex:1"><h1>휴지통</h1></div>
+        <button class="btn destructive-outline sm" id="empty-trash" data-component="Button">휴지통 비우기</button>
+      </div>
+      <span class="muted">휴지통의 메모는 잔디와 통계에 들어가지 않아요.</span>
+      <div class="card" data-component="Card">
+        <div class="card-head"><h2>지운 메모</h2><span class="muted" id="trash-total"></span></div>
+        <div class="items" id="trash-items" data-component="ItemGroup"></div>
+      </div>
+      <div class="toast" id="toast2" role="status" data-component="Toast"></div>
+    </div>
+  </section>
+
+  <!-- alert dialog (shared confirm) -->
+  <div class="overlay center" id="confirm" hidden data-component="AlertDialog">
+    <div class="dialog" role="alertdialog" aria-labelledby="confirm-title">
+      <h3 id="confirm-title" data-component="AlertDialogTitle"></h3>
+      <p id="confirm-body" data-component="AlertDialogDescription"></p>
+      <div class="actions">
+        <button class="btn outline sm" id="confirm-cancel" data-component="AlertDialogCancel">취소</button>
+        <button class="btn sm destructive" id="confirm-ok" data-component="AlertDialogAction"></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  /* ── shell chrome (unchanged) ── */
+  const stage = document.querySelector('.sh-stage');
+  const screens = [...stage.querySelectorAll('[data-screen]')];
+  const screenSelect = document.getElementById('sh-screen');
+  const stateSelect = document.getElementById('sh-state');
+  const vpBtn = document.getElementById('sh-vp');
+  const themeCtl = document.getElementById('sh-theme');
+  const themeBtns = [...themeCtl.querySelectorAll('button')];
+  let current = null;
+  let currentStates = [];
+
+  screens.forEach(s => {
+    const option = document.createElement('option');
+    option.textContent = s.dataset.title || s.dataset.screen;
+    option.value = s.dataset.screen;
+    screenSelect.append(option);
+  });
+  screenSelect.onchange = () => show(screenSelect.value);
+
+  function show(slug) {
+    current = screens.find(s => s.dataset.screen === slug) || screens[0];
+    screens.forEach(s => s.hidden = s !== current);
+    screenSelect.value = current.dataset.screen;
+    history.replaceState(null, '', '#' + current.dataset.screen);
+    buildStates();
+  }
+
+  function buildStates() {
+    const declared = (current.dataset.states || '').split(',').map(x => x.trim()).filter(Boolean);
+    currentStates = ['Default', ...declared.filter(name => name !== 'Default')];
+    stateSelect.innerHTML = '';
+    currentStates.forEach(name => {
+      const option = document.createElement('option');
+      option.textContent = name;
+      option.value = name;
+      stateSelect.append(option);
+    });
+    applyState('Default');
+  }
+
+  function applyState(name) {
+    const active = currentStates.includes(name) ? name : 'Default';
+    current.querySelectorAll('[data-when]').forEach(el => {
+      el.hidden = !el.dataset.when.split(',').map(x => x.trim()).includes(active);
+    });
+    stateSelect.value = active;
+  }
+  stateSelect.onchange = () => applyState(stateSelect.value);
+
+  window.prototypeShell = {
+    showScreen: show,
+    setState: applyState,
+    getScreen: () => current?.dataset.screen,
+    getState: () => stateSelect.value
+  };
+
+  const VPS = ['full', '390', '768'];
+  let vp = VPS.find(v => document.body.classList.contains('sh-vp-' + v)) || 'full';
+  function applyVp() {
+    VPS.forEach(v => document.body.classList.toggle('sh-vp-' + v, v === vp && v !== 'full'));
+    vpBtn.textContent = 'vp: ' + vp + ' (m)';
+    vpBtn.classList.toggle('on', vp !== 'full');
+  }
+  vpBtn.onclick = () => { vp = VPS[(VPS.indexOf(vp) + 1) % VPS.length]; applyVp(); };
+  applyVp();
+
+  const hasDark = [...document.styleSheets].some(sheet => {
+    try {
+      return [...sheet.cssRules].some(rule => (rule.selectorText || '')
+        .split(',').some(part => /\.sh-theme-dark$/.test(part.trim())));
+    } catch { return false }
+  });
+  let dark = false;
+  function applyTheme() {
+    document.documentElement.classList.toggle('sh-theme-dark', dark);
+    document.body.classList.toggle('sh-theme-dark', dark);
+    themeBtns.forEach(b => b.classList.toggle('on', (b.dataset.theme === 'dark') === dark));
+  }
+  themeCtl.hidden = !hasDark;
+  themeBtns.forEach(b => b.onclick = () => { dark = b.dataset.theme === 'dark'; applyTheme(); });
+  applyTheme();
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const i = screens.indexOf(current);
+    if (e.key === 'ArrowRight') show(screens[(i + 1) % screens.length].dataset.screen);
+    if (e.key === 'ArrowLeft') show(screens[(i - 1 + screens.length) % screens.length].dataset.screen);
+    if (e.key === 'm') vpBtn.click();
+    if (e.key === 't' && !themeCtl.hidden) { dark = !dark; applyTheme(); }
+  });
+
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+</script>
+
+<script>
+  /* ── product prototype logic (dummy data, no persistence) ── */
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* palette: one color per type; dark = label needs dark text */
+  const PALETTE = [
+    { id: 'rose', v: 'var(--chart-1)', dark: true }, { id: 'orange', v: 'var(--chart-2)', dark: true },
+    { id: 'blue', v: 'var(--chart-3)', dark: false }, { id: 'amber', v: 'var(--chart-4)', dark: true },
+    { id: 'violet', v: 'var(--chart-5)', dark: false }, { id: 'teal', v: 'var(--type-6)', dark: true },
+    { id: 'fuchsia', v: 'var(--type-7)', dark: false }, { id: 'slate', v: 'var(--type-8)', dark: false },
+    { id: 'lime', v: 'var(--type-9)', dark: false }, { id: 'brown', v: 'var(--type-10)', dark: false },
+  ];
+  const PAL = Object.fromEntries(PALETTE.map(p => [p.id, p]));
+
+  const RETRO = 'retro';
+  const defaultTypes = () => [
+    { id: RETRO, name: '오늘의 한 줄 회고', color: 'teal', fixed: true, words: ['오늘은', '하루', '회고'] },
+    { id: 'anniv', name: '기념일', color: 'rose', words: ['기념일', '생일', '생신', '주년', '결혼', '축하', '100일'] },
+    { id: 'exercise', name: '운동', color: 'orange', words: ['운동', '헬스', '스쿼트', '러닝', '달리', 'km', '걸었', '수영', '요가', '세트'] },
+    { id: 'study', name: '공부', color: 'blue', words: ['공부', '자격증', '기출', '문제', '챕터', '강의', '시험', '복습', '인강'] },
+    { id: 'idea', name: '아이디어', color: 'amber', words: ['아이디어', '만들면', '어떨까', '떠올', '앱', '서비스'] },
+    { id: 'todo', name: '할 일', color: 'violet', words: ['해야', '하기', '예약', '까지', '제출', '사야', '챙기', '잊지'] },
+  ];
+  let types = defaultTypes();
+  const typeOf = id => types.find(t => t.id === id);
+  const colorOf = id => PAL[typeOf(id)?.color || 'slate'];
+
+  function guessType(text) {
+    const s = text.replace(/\s+/g, '');
+    let best = RETRO, bestHits = 0;
+    types.forEach(t => {
+      const hits = t.words.filter(w => w && s.includes(w.replace(/\s+/g, ''))).length;
+      if (hits > bestHits) { best = t.id; bestHits = hits; }
+    });
+    return best;
+  }
+
+  /* dates */
+  const TODAY = new Date(2026, 11, 10, 21, 40);
+  const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const fmtDay = d => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+  const fmtShort = k => { const d = parseKey(k); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+  const fmtFull = k => { const d = parseKey(k); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
+  const TODAY_KEY = key(TODAY);
+
+  /* dummy history */
+  const POOL = {
+    retro: ['오늘은 회의가 많아서 정신없었지만 마무리는 잘 했다', '오늘 하루는 생각보다 평온하게 지나감', '오늘은 일찍 자기로 한 약속을 지켰다', '퇴근 지하철에서 졸다가 한 정거장 지나침'],
+    anniv: ['결혼 3주년, 처음 만난 성수동 카페 다시 감', '조카 돌잔치 축하하고 옴', '입사 5주년 기념일, 팀에서 케이크 받음', '아빠 생신 저녁 식사', '연애 1000일 기념 사진 찍음'],
+    retroExtra: [],
+    exercise: ['퇴근길에 한강 따라 5km 걸었다', '헬스 하체 스쿼트 5세트 x 12회', '아침 러닝 30분, 4.2km', '수영 강습 50분, 자유형 연습', '요가 40분, 몸이 가벼워짐'],
+    study: ['정보처리기사 기출 2022년 1회 풀었다, 72점', '네트워크 챕터 3 복습 1시간', '인강 2강 듣고 요약 정리', 'SQL 문제 20개 풀기 완료'],
+    idea: ['냉장고 재료로 메뉴 추천해 주는 앱 만들면 어떨까', '출근길 사진으로 하루 지도 만드는 서비스 떠올림'],
+    todo: ['금요일까지 연말정산 서류 제출하기', '토요일 치과 예약 잊지 말기', '엄마 생신 선물 사야 함'],
+  };
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  let seq = 1;
+  function dummyRecords() {
+    const r = rng(42), out = [];
+    const weights = [['retro', 4], ['anniv', 1], ['exercise', 3], ['study', 2], ['idea', 1], ['todo', 1]];
+    const pick = () => { let x = r() * 12; for (const [id, w] of weights) { if ((x -= w) < 0) return id; } return 'retro'; };
+    for (let d = new Date(2025, 2, 3); d <= TODAY; d.setDate(d.getDate() + 1)) {
+      const recent = (TODAY - d) / 864e5 < 60;
+      if (r() > (recent ? 0.78 : 0.45)) continue;
+      const n = 1 + Math.floor(r() * (recent ? 4 : 2.2));
+      for (let i = 0; i < n; i++) {
+        const type = pick(), pool = POOL[type];
+        const hh = 7 + Math.floor(r() * 16), mm = Math.floor(r() * 60);
+        out.push({ id: seq++, day: key(d), time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, type, text: pool[Math.floor(r() * pool.length)] });
+      }
+    }
+    for (let i = out.length - 1; i >= 0; i--) if (out[i].day === TODAY_KEY) out.splice(i, 1);
+    out.push({ id: seq++, day: TODAY_KEY, time: '07:12', type: 'exercise', text: '아침 러닝 30분, 4.2km' });
+    out.push({ id: seq++, day: TODAY_KEY, time: '19:48', type: 'retro', text: '오늘은 야근 없이 퇴근해서 저녁을 여유 있게 먹었다' });
+    // a few memos already in the trash
+    out.push({ id: seq++, day: '2026-12-08', time: '08:30', type: 'todo', text: '택배 반품 접수하기', trashed: '2026-12-09', typeName: '할 일' });
+    out.push({ id: seq++, day: '2026-12-02', time: '22:14', type: 'retro', text: '오늘은 괜히 다 귀찮은 날', trashed: '2026-12-05', typeName: '오늘의 한 줄 회고' });
+    out.push({ id: seq++, day: '2026-11-21', time: '12:03', type: 'gone', text: '독서 30쪽, 「아주 작은 습관의 힘」 3장', trashed: '2026-11-30', typeName: '독서' });
+    return out;
+  }
+  let records = dummyRecords();
+  const live = () => records.filter(r => !r.trashed);
+  const trashed = () => records.filter(r => r.trashed);
+
+  /* view state */
+  let selectedDay = TODAY_KEY, period = 'day', filter = new Set(), shown = 20;
+  let rangeFrom = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-01`, rangeTo = TODAY_KEY;
+  let chosen = null, manual = false;
+
+  /* overlays live inside the phone frame (absolute) or the window (fixed) */
+  function openOverlay(el) {
+    if (document.body.classList.contains('sh-vp-390')) {
+      Object.assign(el.style, { position: 'absolute', top: stage.scrollTop + 'px', height: stage.clientHeight + 'px' });
+      stage.style.overflow = 'hidden';
+    } else Object.assign(el.style, { position: 'fixed', top: '0', height: '100%' });
+    el.hidden = false;
+  }
+  function closeOverlay(el) { el.hidden = true; if (![...document.querySelectorAll('.overlay')].some(o => !o.hidden)) stage.style.overflow = ''; }
+  function confirmDialog({ title, body, ok }) {
+    return new Promise(res => {
+      $('confirm-title').textContent = title; $('confirm-body').textContent = body; $('confirm-ok').textContent = ok;
+      const done = v => { closeOverlay($('confirm')); res(v); };
+      $('confirm-ok').onclick = () => done(true); $('confirm-cancel').onclick = () => done(false);
+      openOverlay($('confirm'));
+    });
+  }
+  function toast(msg) {
+    const t = current.querySelector('.toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  [...document.querySelectorAll('.overlay')].forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id !== 'confirm') closeOverlay(o); }));
+
+  /* ── write ── */
+  const line = $('line'), saveBtn = $('save');
+  $('today-label').textContent = `${TODAY.getFullYear()}년 ${fmtDay(TODAY)}`;
+  const chip = (t, pressed, extra = '') => `<button class="toggle" data-type="${t.id}" aria-pressed="${pressed}" data-component="ToggleGroupItem"><span class="dot" style="background:${PAL[t.color].v}"></span>${esc(t.name)}${extra}</button>`;
+
+  function renderChips() {
+    const has = !!line.value.trim();
+    if (chosen && !typeOf(chosen)) { chosen = has ? guessType(line.value) : null; manual = false; }
+    $('types').innerHTML = types.map(t => chip(t, has && t.id === chosen)).join('') +
+      `<button class="btn ghost sm" id="edit-types" data-component="Button">편집</button>`;
+    $('types').querySelectorAll('.toggle').forEach(b => { b.disabled = !has; b.onclick = () => { chosen = b.dataset.type; manual = true; renderChips(); }; });
+    $('edit-types').onclick = openTypeSheet;
+    saveBtn.disabled = !has || !chosen;
+    $('count').textContent = `${line.value.length}/100`;
+    $('guess-hint').textContent = !has ? '적으면 종류를 골라 둘게요'
+      : manual ? `'${typeOf(chosen).name}'(으)로 저장해요`
+      : chosen === RETRO ? `맞는 단어가 없어 '${typeOf(RETRO).name}'(으)로 골라 뒀어요`
+      : `'${typeOf(chosen).name}' 같아요. 다르면 눌러서 바꾸세요`;
+  }
+  line.addEventListener('input', () => {
+    if (!line.value.trim()) { chosen = null; manual = false; } else if (!manual) chosen = guessType(line.value);
+    renderChips();
+  });
+  line.addEventListener('keydown', e => { if (e.key === 'Enter' && !saveBtn.disabled) saveBtn.click(); });
+  saveBtn.onclick = () => {
+    const now = new Date();
+    records.push({ id: seq++, day: TODAY_KEY, time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, type: chosen, text: line.value.trim() });
+    line.value = ''; chosen = null; manual = false; selectedDay = TODAY_KEY;
+    if (prototypeShell.getState() === 'Empty') prototypeShell.setState('Default');
+    renderAll(); toast('기록했어요');
+  };
+
+  /* ── grass ── */
+  const WEEKS = 15;
+  function renderGrass() {
+    const grass = $('grass'), months = $('months'); grass.innerHTML = ''; months.innerHTML = '';
+    const counts = {}; live().forEach(r => counts[r.day] = (counts[r.day] || 0) + 1);
+    const start = new Date(TODAY); start.setDate(start.getDate() - start.getDay() - (WEEKS - 1) * 7);
+    let lastMonth = -1, active = 0;
+    for (let w = 0; w < WEEKS; w++) {
+      const ws = new Date(start); ws.setDate(start.getDate() + w * 7);
+      const m = document.createElement('span');
+      if (ws.getDate() <= 7 && ws.getMonth() !== lastMonth) { m.textContent = `${ws.getMonth() + 1}월`; lastMonth = ws.getMonth(); }
+      months.append(m);
+      for (let d = 0; d < 7; d++) {
+        const day = new Date(ws); day.setDate(ws.getDate() + d);
+        const k = key(day), c = counts[k] || 0;
+        const cell = document.createElement('button'); cell.className = 'cell';
+        if (day > TODAY) { cell.classList.add('future'); cell.tabIndex = -1; } else if (c) active++;
+        cell.dataset.l = String(Math.min(c, 4));
+        if (period === 'day' && k === selectedDay) cell.classList.add('sel');
+        cell.setAttribute('aria-label', `${fmtDay(day)} 기록 ${c}개`); cell.title = `${fmtDay(day)} · ${c}개`;
+        cell.onclick = () => { selectedDay = k; setPeriod('day'); };
+        grass.append(cell);
+      }
+    }
+    $('grass-summary').textContent = `최근 ${WEEKS}주 중 ${active}일 기록`;
+  }
+
+  /* ── what was left: period → treemap → type filter → memo list ── */
+  function inPeriod(r) {
+    const d = parseKey(r.day);
+    if (period === 'all') return true;
+    if (period === 'day') return r.day === selectedDay;
+    if (period === 'month') return d.getFullYear() === TODAY.getFullYear() && d.getMonth() === TODAY.getMonth();
+    if (period === 'year') return d.getFullYear() === TODAY.getFullYear();
+    return r.day >= rangeFrom && r.day <= rangeTo;
+  }
+  function setPeriod(p) {
+    period = p; filter.clear(); shown = 20;
+    $('period').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.p === p)));
+    renderAll();
+  }
+  $('period').querySelectorAll('button').forEach(b => b.onclick = () => setPeriod(b.dataset.p));
+  const from = $('from'), to = $('to');
+  from.max = TODAY_KEY; to.max = TODAY_KEY;
+  from.onchange = () => { if (!from.value) return; rangeFrom = from.value; if (rangeTo < rangeFrom) rangeTo = rangeFrom; shown = 20; renderAll(); };
+  to.onchange = () => { if (!to.value) return; rangeTo = to.value; if (rangeTo < rangeFrom) rangeFrom = rangeTo; shown = 20; renderAll(); };
+
+  function squarify(items, rect) {
+    const out = []; let rest = items.slice(); let r = { ...rect };
+    const sum = a => a.reduce((s, x) => s + x.v, 0);
+    while (rest.length) {
+      const scale = (r.w * r.h) / sum(rest), short = Math.min(r.w, r.h);
+      const worst = row => { const s = sum(row) * scale, mx = Math.max(...row.map(x => x.v)) * scale, mn = Math.min(...row.map(x => x.v)) * scale;
+        return Math.max(short * short * mx / (s * s), (s * s) / (short * short * mn)); };
+      let row = [rest[0]], i = 1;
+      while (i < rest.length && worst([...row, rest[i]]) <= worst(row)) { row.push(rest[i]); i++; }
+      const s = sum(row) * scale;
+      if (r.w >= r.h) { const cw = s / r.h; let y = r.y; row.forEach(it => { const h = it.v * scale / cw; out.push({ ...it, x: r.x, y, w: cw, h }); y += h; }); r = { x: r.x + cw, y: r.y, w: r.w - cw, h: r.h }; }
+      else { const rh = s / r.w; let x = r.x; row.forEach(it => { const w = it.v * scale / rh; out.push({ ...it, x, y: r.y, w, h: rh }); x += w; }); r = { x: r.x, y: r.y + rh, w: r.w, h: r.h - rh }; }
+      rest = rest.slice(i);
+    }
+    return out;
+  }
+
+  function toggleFilter(id) { filter.has(id) ? filter.delete(id) : filter.add(id); if (filter.size === types.length) filter.clear(); shown = 20; renderView(); }
+
+  function renderView() {
+    $('range').hidden = period !== 'range';
+    from.value = rangeFrom; to.value = rangeTo; to.min = rangeFrom;
+    const list = live().filter(inPeriod);
+    const cap = { day: fmtDay(parseKey(selectedDay)), month: `${TODAY.getMonth() + 1}월 1일–${TODAY.getDate()}일`, year: `${TODAY.getFullYear()}년`,
+      all: list.length ? `${fmtFull(list.reduce((a, r) => r.day < a ? r.day : a, list[0].day))}부터` : '', range: `${fmtShort(rangeFrom)}–${fmtShort(rangeTo)}` }[period];
+    $('tm-caption').textContent = cap;
+
+    const counts = {}; list.forEach(r => counts[r.type] = (counts[r.type] || 0) + 1);
+    const items = types.filter(t => counts[t.id]).map(t => ({ t, v: counts[t.id] })).sort((a, b) => b.v - a.v);
+
+    // treemap
+    const tm = $('treemap'); tm.innerHTML = '';
+    if (!items.length) tm.innerHTML = `<div class="empty" data-component="Empty" style="height:100%;justify-content:center"><b>${period === 'day' ? '이 날은 기록이 없어요' : '이 기간에 남긴 기록이 없어요'}</b><span class="muted">기록하면 종류별 칸이 생겨요</span></div>`;
+    else if (tm.clientWidth) squarify(items, { x: 0, y: 0, w: tm.clientWidth, h: tm.clientHeight }).forEach(b => {
+      const d = document.createElement('div'), p = PAL[b.t.color];
+      d.className = `tile ${p.dark ? 'dark-text' : 'light-text'}` + (filter.size && !filter.has(b.t.id) ? ' dim' : '');
+      if (b.w < 44 || b.h < 30) d.classList.add('tiny'); else if (b.w < 70 || b.h < 46) d.classList.add('small');
+      Object.assign(d.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px', background: p.v });
+      d.title = `${b.t.name} ${b.v}개`; d.innerHTML = `<b>${esc(b.t.name)}</b><span>${b.v}개</span>`;
+      d.onclick = () => toggleFilter(b.t.id);
+      tm.append(d);
+    });
+
+    // type filter (multi-select, 전체 = none selected)
+    $('filters').innerHTML = `<button class="toggle" data-all aria-pressed="${!filter.size}" data-component="ToggleGroupItem">전체 <span class="n">${list.length}</span></button>` +
+      types.map(t => chip(t, filter.has(t.id), ` <span class="n">${counts[t.id] || 0}</span>`)).join('');
+    $('filters').querySelectorAll('.toggle').forEach(b => b.onclick = () => b.hasAttribute('data-all') ? (filter.clear(), shown = 20, renderView()) : toggleFilter(b.dataset.type));
+
+    // memo list
+    const memos = list.filter(r => !filter.size || filter.has(r.type)).sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+    $('list-title').textContent = filter.size ? `${[...filter].map(id => typeOf(id).name).join(', ')} 메모` : '메모';
+    $('list-count').textContent = memos.length ? `${memos.length}개` : '';
+    const el = $('items'); el.innerHTML = '';
+    if (!memos.length) {
+      el.innerHTML = period === 'day' && selectedDay === TODAY_KEY && !filter.size
+        ? `<div class="empty" data-component="Empty"><b>아직 오늘 남긴 메모가 없어요</b><span class="muted">위에서 한 줄을 적어 보세요</span></div>`
+        : `<div class="empty" data-component="Empty"><b>보여 줄 메모가 없어요</b><span class="muted">기간이나 종류를 바꿔 보세요</span></div>`;
+      return;
+    }
+    memos.slice(0, shown).forEach(r => el.append(memoItem(r, period === 'day')));
+    if (memos.length > shown) {
+      const more = document.createElement('div'); more.className = 'more-row';
+      more.innerHTML = `<button class="btn outline sm" data-component="Button">더 보기 (${memos.length - shown}개 남음)</button>`;
+      more.firstChild.onclick = () => { shown += 20; renderView(); };
+      el.append(more);
+    }
+  }
+
+  const DOTS = `<svg viewBox="0 0 256 256" fill="currentColor"><path d="M140 128a12 12 0 1 1-12-12 12 12 0 0 1 12 12Zm56-12a12 12 0 1 0 12 12 12 12 0 0 0-12-12Zm-136 0a12 12 0 1 0 12 12 12 12 0 0 0-12-12Z"/></svg>`;
+  function memoItem(r, timeOnly) {
+    const t = typeOf(r.type);
+    const it = document.createElement('div'); it.className = 'item'; it.dataset.component = 'Item';
+    it.innerHTML = `<div class="item-body"><span class="item-text">${esc(r.text)}</span>
+      <span class="item-meta"><span class="badge" data-component="Badge"><span class="dot" style="background:${PAL[t.color].v}"></span>${esc(t.name)}</span>${timeOnly ? '' : fmtShort(r.day) + ' '}${r.time}</span></div>
+      <button class="btn ghost icon-btn more" aria-label="메모 메뉴" data-component="DropdownMenuTrigger">${DOTS}</button>
+      <div class="menu" hidden data-component="DropdownMenuContent"><button data-a="edit" data-component="DropdownMenuItem">수정</button><button data-a="del" class="danger" data-component="DropdownMenuItem">삭제</button></div>`;
+    const menu = it.querySelector('.menu');
+    it.querySelector('.more').onclick = e => { e.stopPropagation(); const open = menu.hidden; closeMenus(); menu.hidden = !open; };
+    menu.querySelector('[data-a=edit]').onclick = () => { closeMenus(); openMemoDialog(r); };
+    menu.querySelector('[data-a=del]').onclick = async () => {
+      closeMenus();
+      if (await confirmDialog({ title: '이 메모를 삭제할까요?', body: '휴지통으로 옮겨져요. 휴지통에서 다시 꺼낼 수 있어요.', ok: '삭제' })) {
+        r.trashed = TODAY_KEY; r.typeName = t.name; renderAll(); toast('휴지통으로 옮겼어요');
+      }
+    };
+    return it;
+  }
+  const closeMenus = () => document.querySelectorAll('.menu').forEach(m => m.hidden = true);
+  document.addEventListener('click', closeMenus);
+
+  /* ── memo edit dialog ── */
+  let editing = null, editType = null;
+  function openMemoDialog(r) {
+    editing = r; editType = r.type;
+    $('memo-text').value = r.text; $('memo-when').textContent = `${fmtDay(parseKey(r.day))} ${r.time}에 남김`;
+    renderMemoTypes(); openOverlay($('memo-dialog')); $('memo-text').focus();
+  }
+  function renderMemoTypes() {
+    $('memo-types').innerHTML = types.map(t => chip(t, t.id === editType)).join('');
+    $('memo-types').querySelectorAll('.toggle').forEach(b => b.onclick = () => { editType = b.dataset.type; renderMemoTypes(); });
+    $('memo-save').disabled = !$('memo-text').value.trim();
+  }
+  $('memo-text').oninput = () => { $('memo-save').disabled = !$('memo-text').value.trim(); };
+  $('memo-cancel').onclick = () => closeOverlay($('memo-dialog'));
+  $('memo-save').onclick = () => { editing.text = $('memo-text').value.trim(); editing.type = editType; closeOverlay($('memo-dialog')); renderAll(); toast('수정했어요'); };
+
+  /* ── type editor sheet ── */
+  let openSwatch = null;
+  function openTypeSheet() { openSwatch = null; renderTypeRows(); openOverlay($('type-sheet')); }
+  function renderTypeRows() {
+    const used = new Set(types.map(t => t.color));
+    const n = id => live().filter(r => r.type === id).length;
+    $('type-total').textContent = `${types.length}/${PALETTE.length}개`;
+    $('type-rows').innerHTML = types.map(t => `
+      <div class="type-row" data-id="${t.id}">
+        <div class="type-line">
+          <button class="swatch-btn" style="background:${PAL[t.color].v}" aria-label="색 바꾸기" data-a="color"></button>
+          <div class="field" style="flex:1" data-component="Field">
+            <input class="input sm" data-a="name" value="${esc(t.name)}" maxlength="12" aria-label="종류 이름" data-component="Input" aria-invalid="${!t.name.trim()}">
+          </div>
+          <button class="btn ghost icon-btn" data-a="del" aria-label="종류 삭제" ${t.fixed ? 'disabled' : ''} data-component="Button">
+            <svg viewBox="0 0 256 256" fill="currentColor"><path d="M216 48h-40v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H40a8 8 0 0 0 0 16h8v144a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16V64h8a8 8 0 0 0 0-16ZM96 40a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm96 168H64V64h128Z"/></svg>
+          </button>
+        </div>
+        ${openSwatch === t.id ? `<div class="swatches" data-component="new:ColorPicker">${PALETTE.map(p => `<button style="background:${p.v}" data-color="${p.id}" aria-pressed="${p.id === t.color}" ${used.has(p.id) && p.id !== t.color ? 'disabled' : ''} aria-label="${p.id}"></button>`).join('')}</div>` : ''}
+        <input class="input sm" data-a="words" value="${esc(t.words.join(', '))}" placeholder="추측에 쓸 단어 (쉼표로 구분)" aria-label="추측 단어" data-component="Input">
+        <span class="note">${t.fixed ? '맞는 단어가 없을 때 골라 두는 기본 종류라 삭제할 수 없어요 · ' : ''}메모 ${n(t.id)}개</span>
+        ${!t.name.trim() ? '<span class="field-error">이름을 적어 주세요</span>' : ''}
+      </div>`).join('');
+    $('type-rows').querySelectorAll('.type-row').forEach(row => {
+      const t = typeOf(row.dataset.id);
+      row.querySelector('[data-a=color]').onclick = () => { openSwatch = openSwatch === t.id ? null : t.id; renderTypeRows(); };
+      row.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { t.color = b.dataset.color; openSwatch = null; renderTypeRows(); renderAll(); });
+      const name = row.querySelector('[data-a=name]');
+      name.oninput = () => { t.name = name.value; name.setAttribute('aria-invalid', String(!t.name.trim())); $('type-done').disabled = types.some(x => !x.name.trim()); renderAll(); };
+      name.onblur = () => renderTypeRows();
+      row.querySelector('[data-a=words]').oninput = e => { t.words = e.target.value.split(',').map(w => w.trim()).filter(Boolean); };
+      row.querySelector('[data-a=del]').onclick = async () => {
+        const count = n(t.id);
+        if (count) {
+          const ok = await confirmDialog({ title: `'${t.name}' 종류를 삭제할까요?`, body: `이 종류의 메모 ${count}개는 휴지통으로 옮겨져요.`, ok: '삭제' });
+          if (!ok) return;
+          live().filter(r => r.type === t.id).forEach(r => { r.trashed = TODAY_KEY; r.typeName = t.name; });
+        }
+        types = types.filter(x => x !== t); filter.delete(t.id);
+        renderTypeRows(); renderAll(); toast(count ? `메모 ${count}개를 휴지통으로 옮겼어요` : '종류를 삭제했어요');
+      };
+    });
+    const full = types.length >= PALETTE.length;
+    $('add-type').disabled = full; $('add-note').hidden = !full;
+    $('type-done').disabled = types.some(x => !x.name.trim());
+  }
+  $('add-type').onclick = () => {
+    const used = new Set(types.map(t => t.color));
+    const color = PALETTE.find(p => !used.has(p.id)).id;
+    const t = { id: 't' + seq++, name: '새 종류', color, words: [] }; types.push(t);
+    renderTypeRows(); renderAll();
+    const inp = $('type-rows').querySelector(`[data-id="${t.id}"] [data-a=name]`); inp.focus(); inp.select();
+  };
+  $('type-done').onclick = () => closeOverlay($('type-sheet'));
+
+  /* ── trash ── */
+  let trashShown = 20;
+  function renderTrash() {
+    const n = trashed().length;
+    $('trash-count').hidden = !n; $('trash-count').textContent = n;
+    $('trash-total').textContent = n ? `${n}개` : '';
+    $('empty-trash').disabled = !n;
+    const el = $('trash-items'); el.innerHTML = '';
+    if (!n) { el.innerHTML = `<div class="empty" data-component="Empty"><b>휴지통이 비어 있어요</b><span class="muted">삭제한 메모가 여기에 모여요</span></div>`; return; }
+    const all = trashed().sort((a, b) => (b.trashed + b.day + b.time).localeCompare(a.trashed + a.day + a.time));
+    if (all.length > trashShown) {
+      const more = document.createElement('div'); more.className = 'more-row';
+      more.innerHTML = `<button class="btn outline sm" data-component="Button">더 보기 (${all.length - trashShown}개 남음)</button>`;
+      more.firstChild.onclick = () => { trashShown += 20; renderTrash(); };
+      queueMicrotask(() => el.append(more));
+    }
+    all.slice(0, trashShown).forEach(r => {
+      const t = typeOf(r.type);
+      const it = document.createElement('div'); it.className = 'item'; it.dataset.component = 'Item';
+      it.innerHTML = `<div class="item-body"><span class="item-text">${esc(r.text)}</span>
+        <span class="item-meta"><span class="badge" data-component="Badge">${t ? `<span class="dot" style="background:${PAL[t.color].v}"></span>${esc(t.name)}` : `${esc(r.typeName)} · 삭제된 종류`}</span>${fmtShort(r.day)} 작성 · ${fmtShort(r.trashed)} 삭제</span></div>
+        <button class="btn outline sm" data-component="Button">복원</button>`;
+      it.querySelector('button').onclick = () => {
+        const back = typeOf(r.type) ? null : typeOf(RETRO).name;
+        if (back) r.type = RETRO;
+        delete r.trashed; delete r.typeName; renderAll();
+        toast(back ? `'${back}'(으)로 복원했어요` : '복원했어요');
+      };
+      el.append(it);
+    });
+  }
+  $('open-trash').onclick = () => show('trash');
+  $('back-home').onclick = () => show('home');
+  $('empty-trash').onclick = async () => {
+    const n = trashed().length;
+    if (await confirmDialog({ title: '휴지통을 비울까요?', body: `메모 ${n}개가 영구히 삭제돼요. 되돌릴 수 없어요.`, ok: '비우기' })) {
+      records = live(); renderAll(); toast('휴지통을 비웠어요');
+    }
+  };
+
+  /* ── render ── */
+  function renderAll() { renderChips(); renderGrass(); renderView(); renderTrash(); }
+  new ResizeObserver(() => renderView()).observe($('treemap'));
+
+  /* presets: Empty = no memos on home / nothing in the trash */
+  stateSelect.addEventListener('change', () => {
+    const empty = stateSelect.value === 'Empty';
+    if (prototypeShell.getScreen() === 'home') { types = defaultTypes(); records = empty ? [] : dummyRecords(); selectedDay = TODAY_KEY; setPeriod('day'); }
+    else { records = empty ? live() : (records.some(r => r.trashed) ? records : records.concat(dummyRecords().filter(r => r.trashed))); renderAll(); }
+  });
+  screenSelect.addEventListener('change', () => renderAll());
+  addEventListener('hashchange', () => renderAll());
+
+  // mobile-first: open in the 390 phone preset
+  while (vpBtn.textContent.indexOf('390') < 0) vpBtn.click();
+  renderAll();
+</script>
