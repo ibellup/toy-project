@@ -31,6 +31,8 @@ export type Memo = {
   trashedAt?: string
   /** Type name at the moment the memo moved to the trash. */
   trashedTypeName?: string
+  /** When the phone notification rings, as an ISO instant; none by default. */
+  alarmAt?: string
 }
 
 export type MemoState = {

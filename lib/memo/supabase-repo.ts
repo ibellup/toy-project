@@ -12,6 +12,7 @@ type MemoRow = {
   text: string
   trashed_at: string | null
   trashed_type_name: string | null
+  alarm_at: string | null
 }
 
 const PAGE = 1000
@@ -35,6 +36,7 @@ const memoRow = (userId: string, m: Memo) => ({
   text: m.text,
   trashed_at: m.trashedAt ?? null,
   trashed_type_name: m.trashedTypeName ?? null,
+  alarm_at: m.alarmAt ?? null,
 })
 
 function toType(r: TypeRow): MemoType {
@@ -49,6 +51,7 @@ function toMemo(r: MemoRow): Memo {
     m.trashedAt = new Date(r.trashed_at).toISOString()
     if (r.trashed_type_name) m.trashedTypeName = r.trashed_type_name
   }
+  if (r.alarm_at) m.alarmAt = new Date(r.alarm_at).toISOString()
   return m
 }
 
@@ -80,7 +83,7 @@ export function createSupabaseRepo(): MemoRepo {
       const page = check(
         await supabase
           .from("memos")
-          .select("id, day, time, type_id, text, trashed_at, trashed_type_name")
+          .select("id, day, time, type_id, text, trashed_at, trashed_type_name, alarm_at")
           .order("id")
           .range(from, from + PAGE - 1)
       ).data as MemoRow[]

@@ -1,6 +1,6 @@
 "use client"
 
-import { DotsThreeIcon } from "@phosphor-icons/react"
+import { BellIcon, DotsThreeIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import { TypeDot } from "@/components/memo/type-dot"
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
+import { formatAlarm, formatShortAlarm, isPast } from "@/lib/memo/alarm"
 import { RETRO_ID } from "@/lib/memo/defaults"
 import { formatShortDay } from "@/lib/memo/dates"
 import type { Memo, MemoType } from "@/lib/memo/types"
@@ -23,9 +24,11 @@ type Props = {
   empty: { title: string; description: string }
   onEdit: (memo: Memo) => void
   onDelete: (memo: Memo) => void
+  /** The memo a tapped notification points at. */
+  highlightId?: string
 }
 
-export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelete }: Props) {
+export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelete, highlightId }: Props) {
   const [shown, setShown] = useState(PAGE)
   const typeOf = (id: string) => types.find((t) => t.id === id) ?? types.find((t) => t.id === RETRO_ID)!
 
@@ -48,7 +51,14 @@ export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelet
             {memos.slice(0, shown).map((m) => {
               const t = typeOf(m.typeId)
               return (
-                <Item key={m.id} role="listitem" size="sm" className="flex-nowrap px-0">
+                <Item
+                  key={m.id}
+                  role="listitem"
+                  size="sm"
+                  data-highlighted={m.id === highlightId || undefined}
+                  ref={m.id === highlightId ? (el) => el?.scrollIntoView?.({ block: "center" }) : undefined}
+                  className="flex-nowrap px-0 data-highlighted:animate-[memo-flash_2.4s_ease]"
+                >
                   <ItemContent className="min-w-0">
                     <ItemTitle className="break-anywhere">{m.text}</ItemTitle>
                     <ItemDescription className="flex flex-wrap items-center gap-1.5">
@@ -57,6 +67,7 @@ export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelet
                         {t.name}
                       </Badge>
                       {showDate ? `${formatShortDay(m.day)} ${m.time}` : m.time}
+                      {m.alarmAt && <AlarmBadge at={m.alarmAt} />}
                     </ItemDescription>
                   </ItemContent>
                   <ItemActions>
@@ -86,5 +97,19 @@ export function MemoList({ memos, types, title, showDate, empty, onEdit, onDelet
         </>
       )}
     </div>
+  )
+}
+
+function AlarmBadge({ at }: { at: string }) {
+  const past = isPast(at)
+  return (
+    <Badge
+      variant="secondary"
+      aria-label={`${past ? "지난 알람" : "알람"} ${formatAlarm(at)}`}
+      className={past ? "text-muted-foreground line-through" : "bg-primary/12 text-foreground"}
+    >
+      <BellIcon className={past ? undefined : "text-primary"} />
+      {formatShortAlarm(at)}
+    </Badge>
   )
 }

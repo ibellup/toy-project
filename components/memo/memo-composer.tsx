@@ -1,13 +1,18 @@
 "use client"
 
+import { BellIcon, XIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
+import { AlarmDialog } from "@/components/memo/alarm-dialog"
+import { useAlarmAccess } from "@/components/memo/alarm-access"
 import { TypeDot } from "@/components/memo/type-dot"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { formatAlarm } from "@/lib/memo/alarm"
 import { MAX_MEMO_LENGTH, RETRO_ID } from "@/lib/memo/defaults"
 import { guessType, hasMatch } from "@/lib/memo/guess"
 import type { MemoType } from "@/lib/memo/types"
@@ -15,13 +20,16 @@ import type { MemoType } from "@/lib/memo/types"
 type Props = {
   types: MemoType[]
   /** Resolves to whether the memo was saved; the line comes back when it wasn't. */
-  onSave: (text: string, typeId: string) => Promise<boolean>
+  onSave: (text: string, typeId: string, alarmAt?: string) => Promise<boolean>
   onEditTypes: () => void
 }
 
 export function MemoComposer({ types, onSave, onEditTypes }: Props) {
   const [text, setText] = useState("")
   const [manual, setManual] = useState<string | null>(null)
+  const [alarm, setAlarm] = useState<string | undefined>()
+  const [picking, setPicking] = useState(false)
+  const access = useAlarmAccess()
 
   const has = text.trim().length > 0
   const manualType = types.find((t) => t.id === manual)
@@ -44,12 +52,14 @@ export function MemoComposer({ types, onSave, onEditTypes }: Props) {
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (!chosen) return
-    const [line, picked] = [text, manual]
+    const [line, picked, ring] = [text, manual, alarm]
     setText("")
     setManual(null)
-    if (!(await onSave(line.trim(), chosen))) {
+    setAlarm(undefined)
+    if (!(await onSave(line.trim(), chosen, ring))) {
       setText(line)
       setManual(picked)
+      setAlarm(ring)
     }
   }
 
@@ -95,10 +105,41 @@ export function MemoComposer({ types, onSave, onEditTypes }: Props) {
               편집
             </Button>
           </div>
-          <Button type="submit" disabled={!chosen}>
-            기록하기
-          </Button>
+          {alarm && (
+            <Badge variant="outline" className="h-7 gap-1.5 self-start pr-0.5 pl-2.5 text-sm">
+              <BellIcon className="text-primary" />
+              {formatAlarm(alarm)} 알림
+              <Button type="button" variant="ghost" size="icon-xs" className="rounded-full" aria-label="알람 지우기" onClick={() => setAlarm(undefined)}>
+                <XIcon />
+              </Button>
+            </Badge>
+          )}
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="알람 정하기"
+              aria-pressed={alarm !== undefined}
+              onClick={() => access.request(() => setPicking(true))}
+            >
+              <BellIcon weight={alarm ? "fill" : "regular"} className={alarm ? "text-primary" : undefined} />
+            </Button>
+            <Button type="submit" className="flex-1" disabled={!chosen}>
+              기록하기
+            </Button>
+          </div>
         </form>
+        <AlarmDialog
+          open={picking}
+          current={alarm}
+          onClose={() => setPicking(false)}
+          onPick={(at) => {
+            setAlarm(at)
+            setPicking(false)
+          }}
+        />
+        {access.dialogs}
       </CardContent>
     </Card>
   )

@@ -140,3 +140,13 @@
     @apply font-sans;
   }
 }
+/* A memo opened from its alarm notification glows for a moment. */
+@keyframes memo-flash {
+  0%,
+  40% {
+    background-color: color-mix(in oklch, var(--primary) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
