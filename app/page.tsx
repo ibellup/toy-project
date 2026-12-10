@@ -2,8 +2,16 @@ import { Suspense } from "react"
 
 import MemoHome from "@/components/memo/memo-home"
 import { Skeleton } from "@/components/ui/skeleton"
+import { createClient } from "@/lib/supabase/server"
 
-export default function Page() {
+export default async function Page() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const meta = user?.user_metadata ?? {}
+  const account = { name: String(meta.full_name ?? meta.name ?? ""), email: user?.email ?? "" }
+
   return (
     <Suspense
       fallback={
@@ -15,7 +23,7 @@ export default function Page() {
         </div>
       }
     >
-      <MemoHome />
+      <MemoHome account={account} />
     </Suspense>
   )
 }

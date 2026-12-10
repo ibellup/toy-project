@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import MemoHome from "@/components/memo/memo-home"
 import MemoTrash from "@/components/memo/memo-trash"
-import { at, renderWithShell } from "@/components/memo/test-utils"
+import { at, renderWithShell, testRepo } from "@/components/memo/test-utils"
 
 async function writeMemo(text: string) {
   const user = userEvent.setup()
@@ -151,6 +151,6 @@ describe("메모 삭제와 휴지통", () => {
 
     renderWithShell(<MemoTrash />)
     expect(await screen.findByText("휴지통이 비어 있어요")).toBeInTheDocument()
-    expect(localStorage.getItem("memo-app:v1")).not.toContain("메모\"")
+    expect(testRepo.stored().memos.filter((m) => m.trashedAt)).toEqual([])
   })
 })

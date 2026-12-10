@@ -14,7 +14,8 @@ import type { MemoType } from "@/lib/memo/types"
 
 type Props = {
   types: MemoType[]
-  onSave: (text: string, typeId: string) => void
+  /** Resolves to whether the memo was saved; the line comes back when it wasn't. */
+  onSave: (text: string, typeId: string) => Promise<boolean>
   onEditTypes: () => void
 }
 
@@ -40,12 +41,16 @@ export function MemoComposer({ types, onSave, onEditTypes }: Props) {
     if (!value.trim()) setManual(null)
   }
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (!chosen) return
-    onSave(text.trim(), chosen)
+    const [line, picked] = [text, manual]
     setText("")
     setManual(null)
+    if (!(await onSave(line.trim(), chosen))) {
+      setText(line)
+      setManual(picked)
+    }
   }
 
   return (

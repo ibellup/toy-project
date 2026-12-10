@@ -3,6 +3,10 @@ import { Suspense, type ReactNode } from "react"
 import { vi } from "vitest"
 
 import { Toaster } from "@/components/ui/toast"
+import { createMemoryRepo } from "@/lib/memo/memory-repo"
+
+/** The account every test renders against; reset before each test. */
+export const testRepo = createMemoryRepo()
 
 export function renderWithShell(ui: ReactNode) {
   return render(
