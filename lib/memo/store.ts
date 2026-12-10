@@ -1,11 +1,10 @@
 import { RETRO_ID } from "@/lib/memo/defaults"
+import { mergeLegacy } from "@/lib/memo/legacy"
 import type { Memo, MemoState, MemoType } from "@/lib/memo/types"
-
-/** Where memos lived in this browser before accounts; read once to move them. */
-export const LEGACY_STORAGE_KEY = "memo-app:v1"
 
 export type MemoAction =
   | { type: "load"; state: MemoState }
+  | { type: "mergeLegacy"; legacy: MemoState }
   | { type: "add"; memo: Memo }
   | { type: "edit"; id: string; text: string; typeId: string }
   | { type: "trash"; id: string; at: string }
@@ -23,6 +22,8 @@ export function memoReducer(state: MemoState, action: MemoAction): MemoState {
   switch (action.type) {
     case "load":
       return action.state
+    case "mergeLegacy":
+      return mergeLegacy(state, action.legacy)
     case "add":
       return { ...state, memos: [...state.memos, action.memo] }
     case "edit":
